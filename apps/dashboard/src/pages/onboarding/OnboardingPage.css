@@ -1,0 +1,20 @@
+/* OnboardingPage.css */
+.onboarding { display: flex; min-height: 100vh; }
+.onboarding-sidebar { width: 320px; min-height: 100vh; background: var(--bg-surface); border-right: 1px solid var(--bg-border); padding: 32px 24px; display: flex; flex-direction: column; gap: 20px; }
+.onboarding-logo { font-family: var(--font-display); font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--color-brand-400), var(--color-accent-400)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.onboarding-steps { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.onb-step { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: var(--radius-md); border: 1px solid transparent; opacity: 0.5; }
+.onb-step.current { opacity: 1; background: rgba(99,102,241,0.1); border-color: rgba(99,102,241,0.2); }
+.onb-step.done { opacity: 0.8; }
+.onb-step-icon { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--color-brand-400); }
+.onb-step.done .onb-step-icon { color: var(--color-success-400); }
+.onb-step-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.onb-step-desc { font-size: 11px; color: var(--text-muted); }
+.onboarding-content { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px; }
+.onb-section { max-width: 580px; width: 100%; }
+.onb-section h2 { margin-bottom: 8px; }
+.onb-tone-chip { padding: 8px 16px; border: 1px solid var(--bg-border); border-radius: var(--radius-full); font-size: 13px; cursor: pointer; color: var(--text-secondary); transition: all var(--transition-fast); }
+.onb-tone-chip:hover { border-color: var(--color-brand-500); color: var(--color-brand-400); }
+.onb-whatsapp-options { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+.onb-option { display: flex; align-items: center; gap: 14px; padding: 18px; background: var(--bg-card); border: 1px solid var(--bg-border); border-radius: var(--radius-lg); cursor: pointer; color: var(--text-primary); transition: all var(--transition-fast); }
+.onb-option:hover { background: var(--bg-hover); border-color: var(--color-brand-500); }

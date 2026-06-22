@@ -1,0 +1,326 @@
+// ═══════════════════════════════════════════════════════════
+// MIA Platform — Prisma Schema (PostgreSQL + pgvector)
+// ═══════════════════════════════════════════════════════════
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+  binaryTargets   = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector, uuidOssp(map: "uuid-ossp"), pgTrgm(map: "pg_trgm")]
+}
+
+// ─────────────────────────────────────────────────────────────
+// TENANT — Negocio/empresa cliente de MIA
+// ─────────────────────────────────────────────────────────────
+model Tenant {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()"))
+  name      String
+  slug      String   @unique // ej: "pizzeria-roma" para identificar el tenant
+  email     String   @unique
+  phone     String?
+  industry  String?
+
+  plan      TenantPlan @default(STARTER)
+  status    TenantStatus @default(ACTIVE)
+
+  // Configuración del bot (JSON flexible)
+  settings  Json @default("{}")
+
+  // Configuración de WhatsApp (encriptada)
+  whatsappConfig WhatsAppConfig?
+
+  // Relaciones
+  users         User[]
+  conversations Conversation[]
+  documents     KnowledgeDocument[]
+  broadcasts    Broadcast[]
+  analytics     AnalyticsEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([slug])
+  @@map("tenants")
+}
+
+enum TenantPlan {
+  STARTER
+  PRO
+  BUSINESS
+  ENTERPRISE
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+  TRIAL
+}
+
+// ─────────────────────────────────────────────────────────────
+// WHATSAPP CONFIG — Credenciales por tenant (encriptadas)
+// ─────────────────────────────────────────────────────────────
+model WhatsAppConfig {
+  id            String  @id @default(dbgenerated("uuid_generate_v4()"))
+  tenantId      String  @unique
+  tenant        Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  wabaId        String  // WhatsApp Business Account ID
+  phoneNumberId String  // ID del número de teléfono en Meta
+  accessToken   String  // Encriptado con AES-256
+  appSecret     String  // Encriptado con AES-256
+  displayPhone  String  // Número legible (+52 55 1234 5678)
+
+  isVerified    Boolean @default(false)
+  webhookSecret String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("whatsapp_configs")
+}
+
+// ─────────────────────────────────────────────────────────────
+// USER — Usuarios del panel de administración
+// ─────────────────────────────────────────────────────────────
+model User {
+  id           String   @id @default(dbgenerated("uuid_generate_v4()"))
+  tenantId     String
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  name         String
+  email        String
+  passwordHash String
+  role         UserRole @default(AGENT)
+  avatar       String?
+  isActive     Boolean  @default(true)
+  lastLoginAt  DateTime?
+
+  // Para Live Chat: conversaciones asignadas al agente
+  assignedConversations Conversation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@map("users")
+}
+
+enum UserRole {
+  OWNER    // Dueño del negocio - acceso total
+  ADMIN    // Administrador - sin facturación
+  AGENT    // Agente de chat - solo conversaciones
+}
+
+// ─────────────────────────────────────────────────────────────
+// CONVERSATION — Conversación con un contacto de WhatsApp
+// ─────────────────────────────────────────────────────────────
+model Conversation {
+  id           String             @id @default(dbgenerated("uuid_generate_v4()"))
+  tenantId     String
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  contactPhone String
+  contactName  String?
+
+  status       ConversationStatus @default(ACTIVE)
+
+  // Agente humano asignado (null = bot respondiendo)
+  assignedAgentId String?
+  assignedAgent   User?    @relation(fields: [assignedAgentId], references: [id])
+
+  // Contexto para el LLM (últimos mensajes resumidos)
+  context      Json @default("{}")
+  metadata     Json @default("{}")
+
+  lastMessageAt DateTime?
+  resolvedAt    DateTime?
+
+  messages      Message[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId, contactPhone])
+  @@index([tenantId, status])
+  @@index([tenantId, lastMessageAt])
+  @@map("conversations")
+}
+
+enum ConversationStatus {
+  ACTIVE       // Bot respondiendo
+  HANDOFF      // Esperando agente
+  WITH_AGENT   // Agente tomó control
+  RESOLVED     // Conversación cerrada
+  ABANDONED    // Sin respuesta del usuario
+}
+
+// ─────────────────────────────────────────────────────────────
+// MESSAGE — Mensajes individuales de cada conversación
+// ─────────────────────────────────────────────────────────────
+model Message {
+  id                 String      @id @default(dbgenerated("uuid_generate_v4()"))
+  conversationId     String
+  conversation       Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  tenantId           String
+
+  whatsappMessageId  String?     @unique // ID del mensaje en Meta
+  role               MessageRole
+  type               MessageType @default(TEXT)
+  content            String
+  mediaUrl           String?
+
+  sentiment          String?     // positive, negative, neutral
+  tokensUsed         Int         @default(0)
+  deliveryStatus     String      @default("pending")
+
+  metadata           Json        @default("{}")
+
+  createdAt DateTime @default(now())
+
+  @@index([conversationId])
+  @@index([tenantId, createdAt])
+  @@map("messages")
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  AGENT
+  SYSTEM
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  AUDIO
+  VIDEO
+  DOCUMENT
+  LOCATION
+  BUTTON
+  LIST
+  TEMPLATE
+}
+
+// ─────────────────────────────────────────────────────────────
+// KNOWLEDGE DOCUMENT — Documentos de la base de conocimiento
+// ─────────────────────────────────────────────────────────────
+model KnowledgeDocument {
+  id        String         @id @default(dbgenerated("uuid_generate_v4()"))
+  tenantId  String
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  name      String
+  type      DocumentType
+  content   String?        // Texto crudo (para FAQ/texto)
+  sourceUrl String?        // Para documentos tipo URL
+  filePath  String?        // Ruta del archivo subido
+
+  status     DocumentStatus @default(PENDING)
+  chunkCount Int            @default(0)
+  metadata   Json           @default("{}")
+
+  // Chunks vectorizados de este documento
+  chunks     VectorChunk[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId, status])
+  @@map("knowledge_documents")
+}
+
+enum DocumentType {
+  PDF
+  TEXT
+  URL
+  FAQ
+  DOCX
+}
+
+enum DocumentStatus {
+  PENDING
+  PROCESSING
+  READY
+  ERROR
+}
+
+// ─────────────────────────────────────────────────────────────
+// VECTOR CHUNK — Fragmentos vectorizados para búsqueda RAG
+// ─────────────────────────────────────────────────────────────
+model VectorChunk {
+  id         String             @id @default(dbgenerated("uuid_generate_v4()"))
+  documentId String
+  document   KnowledgeDocument  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  tenantId   String
+
+  content    String             // Texto del chunk
+  embedding  Unsupported("vector(768)")? // Embedding de 768 dims (text-embedding-004)
+  metadata   Json               @default("{}")
+
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+  @@map("vector_chunks")
+}
+
+// ─────────────────────────────────────────────────────────────
+// BROADCAST — Campañas de mensajería masiva
+// ─────────────────────────────────────────────────────────────
+model Broadcast {
+  id          String          @id @default(dbgenerated("uuid_generate_v4()"))
+  tenantId    String
+  tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  name        String
+  templateName String
+  status      BroadcastStatus @default(DRAFT)
+  totalContacts Int           @default(0)
+  sentCount   Int             @default(0)
+  failedCount Int             @default(0)
+
+  scheduledAt DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  metadata    Json            @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("broadcasts")
+}
+
+enum BroadcastStatus {
+  DRAFT
+  SCHEDULED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// ─────────────────────────────────────────────────────────────
+// ANALYTICS EVENT — Eventos para el dashboard de métricas
+// ─────────────────────────────────────────────────────────────
+model AnalyticsEvent {
+  id       String @id @default(dbgenerated("uuid_generate_v4()"))
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  event    String  // message_processed, handoff_triggered, conversation_resolved
+  data     Json    @default("{}")
+
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, event])
+  @@index([tenantId, createdAt])
+  @@map("analytics_events")
+}

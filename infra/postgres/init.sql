@@ -1,0 +1,5 @@
+-- Inicialización de Postgres para MIA
+-- Habilitar extensión pgvector para búsqueda semántica (RAG)
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS pg_trgm;

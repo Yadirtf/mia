@@ -1,0 +1,38 @@
+# Dependencias
+node_modules/
+
+# Entorno
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+logs/
+pino*.log
+
+# Build
+dist/
+build/
+
+# Prisma
+apps/api/prisma/migrations/*.sql
+# (excepto las migraciones que sí queremos versionar)
+
+# Archivos subidos por usuarios
+apps/api/uploads/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker volumes (no necesitamos versionar datos)
+docker/volumes/
+infra/clickhouse/data/
+infra/postgres/data/

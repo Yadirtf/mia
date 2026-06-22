@@ -1,0 +1,26 @@
+/* KnowledgePage.css */
+.knowledge-page { display: flex; flex-direction: column; gap: 24px; }
+.knowledge-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+.knowledge-stats { display: flex; gap: 24px; }
+.k-stat { display: flex; flex-direction: column; align-items: flex-end; }
+.k-stat-value { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--color-brand-400); }
+.k-stat-label { font-size: 11px; color: var(--text-muted); }
+.knowledge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+@media (max-width: 900px) { .knowledge-grid { grid-template-columns: 1fr; } }
+
+.k-tabs { display: flex; gap: 4px; margin-bottom: 20px; }
+.k-tab { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--radius-md); font-size: 13px; font-weight: 500; cursor: pointer; background: none; border: 1px solid var(--bg-border); color: var(--text-secondary); transition: all var(--transition-fast); }
+.k-tab:hover { background: var(--bg-hover); color: var(--text-primary); }
+.k-tab.active { background: rgba(99,102,241,0.1); border-color: rgba(99,102,241,0.3); color: var(--color-brand-400); }
+
+.dropzone { border: 2px dashed var(--bg-border); border-radius: var(--radius-lg); padding: 40px; text-align: center; cursor: pointer; transition: all var(--transition-fast); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.dropzone:hover, .dropzone.dragover { border-color: var(--color-brand-500); background: rgba(99,102,241,0.05); }
+
+.docs-list { display: flex; flex-direction: column; gap: 8px; }
+.doc-item { display: flex; align-items: center; gap: 12px; padding: 14px; background: var(--bg-card); border: 1px solid var(--bg-border); border-radius: var(--radius-md); transition: border-color var(--transition-fast); }
+.doc-item:hover { border-color: rgba(99,102,241,0.2); }
+.doc-icon { width: 36px; height: 36px; background: rgba(99,102,241,0.1); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.doc-info { flex: 1; min-width: 0; }
+.doc-name { font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.spin { animation: spin 1s linear infinite; }

@@ -1,0 +1,44 @@
+# ══════════════════════════════════════════════════
+# MIA Platform — Docker Compose Override (Producción)
+# ══════════════════════════════════════════════════
+# Uso: docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile app up -d --build
+#
+# Agrega límites de recursos y políticas de reinicio para producción.
+# NO abre puertos de infra al host.
+
+services:
+  api:
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+
+  dashboard:
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.5"
+
+  postgres:
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  redis:
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  clickhouse:
+    deploy:
+      resources:
+        limits:
+          memory: 1G

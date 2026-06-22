@@ -1,0 +1,43 @@
+# ══════════════════════════════════════════════════
+# MIA Platform — Docker Compose Override (Desarrollo)
+# ══════════════════════════════════════════════════
+# Uso: docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile app up --build
+#
+# Abre puertos de infra al host para herramientas locales (DBeaver, RedisInsight, etc.)
+# Usa stages de desarrollo con hot-reload via bind mounts
+
+services:
+  postgres:
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  redis:
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+  clickhouse:
+    ports:
+      - "${CLICKHOUSE_HTTP_PORT:-8123}:8123"
+      - "${CLICKHOUSE_NATIVE_PORT:-9000}:9000"
+
+  api:
+    build:
+      target: development
+    volumes:
+      - ./apps/api/src:/app/src
+      - ./apps/api/prisma:/app/prisma
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+
+  dashboard:
+    build:
+      target: development
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./apps/dashboard/src:/app/src
+      - ./apps/dashboard/index.html:/app/index.html
+    environment:
+      - VITE_API_URL=http://localhost:3001/api/v1
+      - VITE_WS_URL=ws://localhost:3001
