@@ -74,41 +74,52 @@ Proyecto_mia/
 
 ---
 
-## 🚀 Inicio Rápido
+## 🚀 Inicio Rápido (Guía Paso a Paso)
 
 ### Prerequisitos
 - [Node.js 20+](https://nodejs.org/)
 - [pnpm 8+](https://pnpm.io/)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- Cuenta de [Google AI Studio](https://aistudio.google.com/) para Gemini API Key
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado y ejecutándose.
+- Cuenta de [Google AI Studio](https://aistudio.google.com/) para tu Gemini API Key.
 
-### 1. Configurar variables de entorno
+---
+
+### 1. Variables de entorno (¡Paso Crítico!)
+El proyecto requiere un archivo `.env` configurado. Dado que la base de datos (Prisma) corre dentro de la carpeta `apps/api`, necesitas asegurarte de que exista el archivo en ambos lugares:
+
+Copia el archivo de ejemplo tanto a la raíz como a la carpeta del API:
 ```bash
 cp .env.example .env
-# Edita .env con tus credenciales
+cp .env.example apps/api/.env
 ```
+*(Abre el archivo `.env` en la raíz de tu proyecto y configura `GEMINI_API_KEY`, `WHATSAPP_TOKEN`, etc. Puedes usar las bases de datos locales por defecto sin cambiar nada).*
 
-### 2. Levantar infraestructura (Postgres + Redis + ClickHouse)
+### 2. Instalar dependencias
+Desde la raíz del proyecto, instala todas las dependencias. Gracias a la configuración de "workspaces", un solo comando instalará todo para el backend y el frontend, y generará el cliente de base de datos automáticamente:
+```bash
+pnpm install
+```
+*(Nota: Si recibes una advertencia sobre `[ERR_PNPM_IGNORED_BUILDS]`, simplemente ejecuta `pnpm approve-builds` y selecciona todas las opciones presionando la letra `a` y luego `Enter` para permitir que Prisma se autoconfigure).*
+
+### 3. Levantar infraestructura (Bases de datos)
+Levanta los contenedores de Postgres, Redis y ClickHouse en segundo plano usando Docker:
 ```bash
 pnpm run docker:infra
 ```
+*(Puedes verificar en Docker Desktop que los 3 contenedores estén "Running")*.
 
-### 3. Instalar dependencias
+### 4. Sincronizar base de datos
+Crea las tablas en PostgreSQL. Este comando leerá el `DATABASE_URL` del archivo `apps/api/.env` que creaste en el paso 1:
 ```bash
-pnpm run install:all
+pnpm run db:push
 ```
+*(Opcional: Si deseas cargar datos de prueba, ejecuta `pnpm run db:seed`)*.
 
-### 4. Configurar base de datos
-```bash
-pnpm run db:push    # Crea las tablas en Postgres
-pnpm run db:seed    # (opcional) Datos de prueba
-```
-
-### 5. Iniciar en modo desarrollo
+### 5. Iniciar la plataforma
+Levanta tanto el servidor API (Backend) como el Dashboard (Frontend) al mismo tiempo:
 ```bash
 pnpm run dev
 ```
-
 ### Alternativa: Todo en Docker (desarrollo)
 ```bash
 pnpm run docker:dev
